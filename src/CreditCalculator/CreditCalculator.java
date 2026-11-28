@@ -1,329 +1,289 @@
 
-package CreditCalculator; // Пакет нашої програми
+package CreditCalculator;
 
-import java.util.Scanner; // Для зчитування даних
-import java.util.Locale; // Для дробових чисел із крапкою
-import java.util.InputMismatchException; // Для обробки помилок введення
 
-// Основний клас кредитного калькулятора
 public class CreditCalculator {
 
 
 
-    // Метод повертає щомісячний платіж типу double
-    private static double calculatePayment(
-            double principal, // Сума кредиту
-            int periods, // Кількість місяців
-            double annualInterest // Річна ставка у відсотках
-    ) {
+    public static void main(String[] args) {
 
-        // Перетворюємо річну ставку на місячну
-        double monthlyRate = annualInterest / 1200.0;
+        try {
 
-        // Якщо кредит без відсотків
-        if (monthlyRate == 0) {
+            // Отримуємо параметри командного рядка
+            String type = System.getProperty("type");
+            String principalText = System.getProperty("principal");
+            String paymentText = System.getProperty("payment");
+            String periodsText = System.getProperty("periods");
+            String interestText = System.getProperty("interest");
 
-            // Просто ділимо суму на кількість місяців
-            return principal / periods;
-        }
+            // Перевіряємо тип кредиту
+            if (!"annuity".equals(type) && !"diff".equals(type)) {
 
-        // Обчислюємо (1 + i) у степені n
-        double power = Math.pow(1 + monthlyRate, periods);
-
-        // Формула ануїтетного платежу:
-
-        return principal * monthlyRate * power / (power - 1);
-    }
-
-
-
-    // Метод повертає цілу кількість місяців
-    private static int calculateMonths(
-            double principal, // Сума кредиту
-            double payment, // Щомісячний платіж
-            double annualInterest // Річна ставка
-    ) {
-
-        // Отримуємо місячну відсоткову ставку
-        double monthlyRate = annualInterest / 1200.0;
-
-        // Змінна для кількості місяців
-        double months;
-
-        // Якщо ставка дорівнює нулю
-        if (monthlyRate == 0) {
-
-            // Кількість місяців = кредит / платіж
-            months = principal / payment;
-
-        } else {
-
-            // Платіж повинен бути більшим за
-            // відсотки, які нараховуються за місяць
-            if (payment <= principal * monthlyRate) {
-
-                // Інакше кредит не погашається
-                throw new IllegalArgumentException(
-                        "Payment is too small"
-                );
+                throw new IllegalArgumentException("Invalid type");
             }
 
-            // Формула з логарифмом:
-            // n = log(A / (A - i*P)) / log(1+i)
-            months = Math.log(
-                    payment / (payment - principal * monthlyRate)
-            ) / Math.log(1 + monthlyRate);
+            // Перетворюємо відсоткову ставку на число
+            double interest = parseInterest(interestText);
+
+            // Створюємо ОБ'ЄКТ класу CalculatorLogic
+            // Передаємо відсоткову ставку в конструктор
+            CalculatorLogic logic = new CalculatorLogic(interest);
+
+
+
+
+            if ("diff".equals(type)) {
+
+
+                if (principalText == null
+                        || periodsText == null
+                        || paymentText != null) {
+
+                    throw new IllegalArgumentException(
+                            "Invalid diff parameters"
+                    );
+                }
+
+                // Зчитуємо та перевіряємо суму кредиту
+                double principal = parsePositiveDouble(principalText);
+
+                // Зчитуємо кількість місяців
+                int periods = parsePositiveInt(periodsText);
+
+                // Об'єкт logic розраховує всі платежі
+                long[] payments =
+                        logic.calculateDifferentiatedPayments(
+                                principal, periods
+                        );
+
+                // Об'єкт logic обчислює переплату
+                long overpayment =
+                        logic.calculateOverpayment(payments, principal);
+
+                // Виводимо платежі за всі місяці
+                for (int month = 0; month < payments.length; month++) {
+
+                    System.out.println(
+                            "Month " + (month + 1) +
+                                    ": payment is " + payments[month]
+                    );
+                }
+
+                // Виводимо переплату
+                System.out.println("Overpayment = " + overpayment);
+
+            } else {
+
+
+                // Рахуємо відомі параметри
+                int known = 0;
+
+                if (principalText != null) {
+                    known++;
+                }
+
+                if (paymentText != null) {
+                    known++;
+                }
+
+                if (periodsText != null) {
+                    known++;
+                }
+
+                // Повинні бути відомі рівно два параметри
+                if (known != 2) {
+
+                    throw new IllegalArgumentException(
+                            "Expected exactly two values"
+                    );
+                }
+
+
+
+
+                if (paymentText == null) {
+
+                    // Отримуємо суму кредиту
+                    double principal = parsePositiveDouble(principalText);
+
+                    // Отримуємо кількість місяців
+                    int periods = parsePositiveInt(periodsText);
+
+                    // Викликаємо метод об'єкта logic
+                    long payment = ceilToLong(
+                            logic.calculatePayment(principal, periods)
+                    );
+
+
+                    System.out.println(
+                            "Your annuity payment = " + payment + "!"
+                    );
+
+
+
+
+                } else if (periodsText == null) {
+
+                    // Отримуємо суму кредиту
+                    double principal = parsePositiveDouble(principalText);
+
+                    // Отримуємо щомісячний платіж
+                    double payment = parsePositiveDouble(paymentText);
+
+                    // Обчислюємо кількість місяців
+                    int months = logic.calculateMonths(
+                            principal, payment
+                    );
+
+
+                    printDuration(months);
+
+
+
+
+                } else {
+
+                    // Отримуємо щомісячний платіж
+                    double payment = parsePositiveDouble(paymentText);
+
+                    // Отримуємо кількість місяців
+                    int periods = parsePositiveInt(periodsText);
+
+                    // Викликаємо метод об'єкта
+                    double principal = logic.calculatePrincipal(
+                            payment, periods
+                    );
+
+                    // Округлюємо суму кредиту вниз
+                    long roundedPrincipal = floorToLong(principal);
+
+
+                    System.out.println(
+                            "Your loan principal = " +
+                                    roundedPrincipal + "!"
+                    );
+                }
+            }
+
+        } catch (IllegalArgumentException e) {
+
+            // Обробляємо неправильні параметри
+            System.out.println("Incorrect parameters");
         }
-
-        // Перевіряємо, чи результат коректний
-        // та поміщається в тип int
-        if (!Double.isFinite(months)
-                || months > Integer.MAX_VALUE) {
-
-            throw new IllegalArgumentException(
-                    "Invalid number of months"
-            );
-        }
-
-        // Округлюємо кількість місяців вгору
-        // та перетворюємо результат на int
-        return (int) Math.ceil(months);
     }
 
 
 
 
-    // Метод повертає розраховану суму кредиту
-    private static double calculatePrincipal(
-            double payment, // Щомісячний платіж
-            int periods, // Кількість місяців
-            double annualInterest // Річна ставка
-    ) {
+    // Перетворюємо текст на додатне дробове число
+    private static double parsePositiveDouble(String value) {
 
-        // Перетворюємо відсотки на місячну ставку
-        double monthlyRate = annualInterest / 1200.0;
-
-        // Якщо відсоткова ставка нульова
-        if (monthlyRate == 0) {
-
-            // Сума кредиту = платіж * кількість місяців
-            return payment * periods;
+        if (value == null) {
+            throw new IllegalArgumentException("Missing value");
         }
 
-        // Обчислюємо (1+i)^n
-        double power = Math.pow(1 + monthlyRate, periods);
+        double number = Double.parseDouble(value);
 
-        // Формула початкової суми кредиту:
-        // P = A * ((1+i)^n - 1) / (i * (1+i)^n)
-        return payment * (power - 1) / (monthlyRate * power);
+        if (!Double.isFinite(number) || number <= 0) {
+            throw new IllegalArgumentException("Invalid number");
+        }
+
+        return number;
+    }
+
+    // Перетворюємо текст на додатне ціле число
+    private static int parsePositiveInt(String value) {
+
+        if (value == null) {
+            throw new IllegalArgumentException("Missing periods");
+        }
+
+        int periods = Integer.parseInt(value);
+
+        if (periods <= 0) {
+            throw new IllegalArgumentException("Invalid periods");
+        }
+
+        return periods;
+    }
+
+    // Перевіряємо відсоткову ставку
+    private static double parseInterest(String value) {
+
+        if (value == null) {
+            throw new IllegalArgumentException("Missing interest");
+        }
+
+        double interest = Double.parseDouble(value);
+
+        if (!Double.isFinite(interest) || interest < 0) {
+            throw new IllegalArgumentException("Invalid interest");
+        }
+
+        return interest;
     }
 
 
 
 
-    // Метод нічого не повертає, лише виводить результат
+    // Округлення платежу вгору
+    private static long ceilToLong(double number) {
+
+        if (!Double.isFinite(number)
+                || number <= 0
+                || number >= Long.MAX_VALUE) {
+
+            throw new IllegalArgumentException("Invalid result");
+        }
+
+        return (long) Math.ceil(number);
+    }
+
+    // Округлення суми кредиту вниз
+    private static long floorToLong(double number) {
+
+        if (!Double.isFinite(number)
+                || number <= 0
+                || number >= Long.MAX_VALUE) {
+
+            throw new IllegalArgumentException("Invalid result");
+        }
+
+        return (long) Math.floor(number);
+    }
+
+
+
     private static void printDuration(int totalMonths) {
 
-        // Цілочисельне ділення визначає кількість років
+        // Обчислюємо повні роки
         int years = totalMonths / 12;
 
-        // Оператор % повертає остачу — місяці
+        // Обчислюємо місяці, що залишилися
         int months = totalMonths % 12;
 
-        // Створюємо рядок, у який запишемо тривалість
         String duration = "";
 
-        // Якщо є хоча б один повний рік
+        // Додаємо роки
         if (years > 0) {
-
-            // Для одного року — year, для інших — years
             duration = years + (years == 1 ? " year" : " years");
         }
 
-        // Якщо залишилися місяці
+        // Додаємо місяці
         if (months > 0) {
 
-            // Якщо вже є роки, додаємо "and"
             if (years > 0) {
                 duration += " and ";
             }
 
-            // Додаємо кількість місяців
-            // Враховуємо однину та множину
-            duration += months + (months == 1 ? " month" : " months");
+            duration += months +
+                    (months == 1 ? " month" : " months");
         }
 
-        // Виводимо кінцевий результат
         System.out.println(
                 "It will take " + duration + " to repay this loan!"
         );
-    }
-
-
-
-
-    // Виконання програми починається тут
-    public static void main(String[] args) {
-
-        // Створюємо об'єкт для введення даних
-        // Locale.US дозволяє писати 5.6 замість 5,6
-        Scanner scanner =
-                new Scanner(System.in).useLocale(Locale.US);
-
-        // Виводимо меню вибору операції
-        System.out.println("What do you want to calculate?");
-        System.out.println(
-                "type \"n\" for number of monthly payments,"
-        );
-        System.out.println(
-                "type \"a\" for annuity monthly payment amount,"
-        );
-        System.out.println(
-                "type \"p\" for loan principal:"
-        );
-
-        // Зчитуємо вибір користувача
-        String choice = scanner.next();
-
-        // try — блок, у якому можуть виникнути помилки
-        try {
-
-            // Визначаємо операцію за введеною літерою
-            switch (choice) {
-
-
-
-                case "n": {
-
-                    // Запитуємо суму кредиту
-                    System.out.println("Enter the loan principal:");
-
-                    // Зчитуємо суму кредиту
-                    double principal = scanner.nextDouble();
-
-                    // Запитуємо щомісячний платіж
-                    System.out.println("Enter the monthly payment:");
-
-                    // Зчитуємо платіж
-                    double payment = scanner.nextDouble();
-
-                    // Запитуємо річну відсоткову ставку
-                    System.out.println("Enter the loan interest:");
-
-                    // Зчитуємо відсоткову ставку
-                    double interest = scanner.nextDouble();
-
-                    // Перевіряємо правильність параметрів
-                    if (principal <= 0 || payment <= 0 || interest < 0) {
-                        throw new IllegalArgumentException();
-                    }
-
-                    // Викликаємо метод розрахунку місяців
-                    int months =
-                            calculateMonths(principal, payment, interest);
-
-                    // Виводимо роки та місяці
-                    printDuration(months);
-
-                    // Завершуємо case
-                    break;
-                }
-
-
-
-
-                case "a": {
-
-                    // Запитуємо суму кредиту
-                    System.out.println("Enter the loan principal:");
-
-                    // Зчитуємо суму кредиту
-                    double principal = scanner.nextDouble();
-
-                    // Запитуємо кількість місяців
-                    System.out.println("Enter the number of periods:");
-
-                    // Зчитуємо кількість місяців
-                    int periods = scanner.nextInt();
-
-                    // Запитуємо відсоткову ставку
-                    System.out.println("Enter the loan interest:");
-
-                    // Зчитуємо ставку
-                    double interest = scanner.nextDouble();
-
-                    // Перевіряємо введені значення
-                    if (principal <= 0 || periods <= 0 || interest < 0) {
-                        throw new IllegalArgumentException();
-                    }
-
-                    // Обчислюємо платіж та округлюємо вгору
-                    long payment = (long) Math.ceil(
-                            calculatePayment(principal, periods, interest)
-                    );
-
-                    // Виводимо результат
-                    System.out.println(
-                            "Your monthly payment = " + payment + "!"
-                    );
-
-                    break;
-                }
-
-
-
-
-                case "p": {
-
-                    // Запитуємо ануїтетний платіж
-                    System.out.println("Enter the annuity payment:");
-
-                    // Зчитуємо платіж (може бути дробовим)
-                    double payment = scanner.nextDouble();
-
-                    // Запитуємо кількість місяців
-                    System.out.println("Enter the number of periods:");
-
-                    // Зчитуємо кількість місяців
-                    int periods = scanner.nextInt();
-
-                    // Запитуємо річну ставку
-                    System.out.println("Enter the loan interest:");
-
-                    // Зчитуємо ставку
-                    double interest = scanner.nextDouble();
-
-                    // Перевіряємо коректність параметрів
-                    if (payment <= 0 || periods <= 0 || interest < 0) {
-                        throw new IllegalArgumentException();
-                    }
-
-                    // Обчислюємо суму кредиту
-                    // Math.round() округлює до найближчого цілого
-                    long principal = Math.round(
-                            calculatePrincipal(payment, periods, interest)
-                    );
-
-                    // Виводимо суму кредиту
-                    System.out.println(
-                            "Your loan principal = " + principal + "!"
-                    );
-
-                    break;
-                }
-
-
-                // Якщо введено невідому літеру
-                default:
-                    System.out.println("Incorrect parameters");
-            }
-
-            // Перехоплюємо помилки введення чи розрахунків
-        } catch (InputMismatchException | IllegalArgumentException e) {
-
-            // Повідомляємо про некоректні параметри
-            System.out.println("Incorrect parameters");
-        }
     }
 }
 
