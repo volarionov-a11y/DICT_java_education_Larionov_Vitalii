@@ -9,47 +9,71 @@ public class RockPaperScissors {
 
         // Створюємо об'єкт Scanner
         Scanner scanner = new Scanner(System.in);
-
+        Random random = new Random();
 
 
         // Отримуємо вибір користувача
-        String userChoice = scanner.nextLine();
 
         // Змінна для вибору комп'ютера
 
         String[] choices = {"rock", "paper", "scissors"};
 
-        Random random = new Random();
 
-        int index = random.nextInt(choices.length);
-        String computerChoice = choices[index];
 
-        if (userChoice.equals(computerChoice)) {
-            System.out.println(
-                    "There is a draw (" + computerChoice + ")"
-            );
-            // Нічия
+
+        while (true) {
+
+            String userChoice = scanner.nextLine();
+
+
+            if (userChoice.equals("!exit")) {
+                System.out.println("Bye!");
+                break;
+            }
+
+           if (!userChoice.equals("rock")
+                    && !userChoice.equals("paper")
+                    && !userChoice.equals("scissors")) {
+                System.out.println("Invalid input");
+                continue;
+            }
+            int index = random.nextInt(choices.length);
+            String computerChoice = choices[index];
+
+            if (userChoice.equals(computerChoice)) {
+                System.out.println(
+                        "There is a draw (" + computerChoice + ")"
+                );
+                // Нічия
+            }
+
+            else if (
+                    (userChoice.equals("rock") && computerChoice.equals("scissors"))
+                            ||
+                            (userChoice.equals("scissors") && computerChoice.equals("paper"))
+                            ||
+                            (userChoice.equals("paper") && computerChoice.equals("rock"))
+            ) {
+                System.out.println(
+                        "Well done. The computer chose " + computerChoice + " and failed"
+                );
+            }
+
+
+            else {
+                System.out.println(
+                        "Sorry, but the computer chose " + computerChoice
+                );
+
+            }
+
+
+
+
+
+
         }
 
-        else if (
-                (userChoice.equals("rock") && computerChoice.equals("scissors"))
-                        ||
-                        (userChoice.equals("scissors") && computerChoice.equals("paper"))
-                        ||
-                        (userChoice.equals("paper") && computerChoice.equals("rock"))
-        ) {
-            System.out.println(
-                    "Well done. The computer chose " + computerChoice + " and failed"
-            );
-        }
-
-
-     else {
-            System.out.println(
-                    "Sorry, but the computer chose " + computerChoice
-            );
-            // Програш користувача
-        }
 
     }
 
