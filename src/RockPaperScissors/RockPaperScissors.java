@@ -1,6 +1,7 @@
 package RockPaperScissors; // Пакет нашої гри
 
 import java.util.Scanner; // Для введення даних
+import java.util.Random;
 
 public class RockPaperScissors {
 
@@ -9,27 +10,47 @@ public class RockPaperScissors {
         // Створюємо об'єкт Scanner
         Scanner scanner = new Scanner(System.in);
 
+
+
         // Отримуємо вибір користувача
         String userChoice = scanner.nextLine();
 
         // Змінна для вибору комп'ютера
-        String computerChoice;
-        if (userChoice.equals("rock")) {
-            computerChoice = "paper";
 
-        } else if (userChoice.equals("paper")) {
-            computerChoice = "scissors";
+        String[] choices = {"rock", "paper", "scissors"};
 
-        } else if (userChoice.equals("scissors")) {
-            computerChoice = "rock";
+        Random random = new Random();
+
+        int index = random.nextInt(choices.length);
+        String computerChoice = choices[index];
+
+        if (userChoice.equals(computerChoice)) {
+            System.out.println(
+                    "There is a draw (" + computerChoice + ")"
+            );
+            // Нічия
         }
-        else {
-            System.out.println("Invalid input");
-            return;
+
+        else if (
+                (userChoice.equals("rock") && computerChoice.equals("scissors"))
+                        ||
+                        (userChoice.equals("scissors") && computerChoice.equals("paper"))
+                        ||
+                        (userChoice.equals("paper") && computerChoice.equals("rock"))
+        ) {
+            System.out.println(
+                    "Well done. The computer chose " + computerChoice + " and failed"
+            );
         }
-        System.out.println(
-                "Sorry, but the computer chose " + computerChoice
-        );
+
+
+     else {
+            System.out.println(
+                    "Sorry, but the computer chose " + computerChoice
+            );
+            // Програш користувача
+        }
+
     }
 
 }
